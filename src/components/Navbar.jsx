@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { LogOut, Menu, X } from 'lucide-react'
 import Logo from './Logo.jsx'
 import Button from './Button.jsx'
+import { useAuth } from '../context/authContext.js'
 
 const navLinks = [
   { label: 'Home', to: '/' },
@@ -12,7 +13,20 @@ const navLinks = [
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { user, loading, signOut } = useAuth()
+  const navigate = useNavigate()
   const closeMenu = () => setMenuOpen(false)
+  const isSignedIn = !loading && Boolean(user)
+
+  const handleSignOut = async () => {
+    closeMenu()
+    navigate('/', { replace: true })
+    try {
+      await signOut()
+    } catch (err) {
+      console.error('Sign out failed:', err)
+    }
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-navy-950/80 backdrop-blur-xl">
@@ -32,12 +46,26 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          <Button to="/login" variant="ghost" size="sm">
-            Login
-          </Button>
-          <Button to="/signup" size="sm">
-            Get Started
-          </Button>
+          {isSignedIn ? (
+            <>
+              <Button to="/dashboard" variant="ghost" size="sm">
+                Dashboard
+              </Button>
+              <Button variant="secondary" size="sm" onClick={handleSignOut}>
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Logout
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button to="/login" variant="ghost" size="sm">
+                Login
+              </Button>
+              <Button to="/signup" size="sm">
+                Get Started
+              </Button>
+            </>
+          )}
         </div>
 
         <button
@@ -65,12 +93,26 @@ export default function Navbar() {
               </Link>
             ))}
             <div className="mt-3 flex flex-col gap-2 border-t border-white/10 pt-3">
-              <Button to="/login" variant="secondary" size="sm" onClick={closeMenu}>
-                Login
-              </Button>
-              <Button to="/signup" size="sm" onClick={closeMenu}>
-                Get Started
-              </Button>
+              {isSignedIn ? (
+                <>
+                  <Button to="/dashboard" variant="secondary" size="sm" onClick={closeMenu}>
+                    Dashboard
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={handleSignOut}>
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    Logout
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button to="/login" variant="secondary" size="sm" onClick={closeMenu}>
+                    Login
+                  </Button>
+                  <Button to="/signup" size="sm" onClick={closeMenu}>
+                    Get Started
+                  </Button>
+                </>
+              )}
             </div>
           </nav>
         </div>

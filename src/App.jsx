@@ -1,32 +1,52 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
+import { Loader2 } from 'lucide-react'
 import Layout from './components/Layout.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
 import Home from './pages/Home.jsx'
 import PlaceholderPage from './pages/PlaceholderPage.jsx'
+
+const Login = lazy(() => import('./pages/Login.jsx'))
+const Signup = lazy(() => import('./pages/Signup.jsx'))
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
+const Profile = lazy(() => import('./pages/Profile.jsx'))
 
 const placeholder = (title, description, phase) => (
   <PlaceholderPage title={title} description={description} phase={phase} />
 )
 
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <Loader2 className="h-6 w-6 animate-spin text-electric-400" aria-hidden="true" />
+      <span className="sr-only">Loading page…</span>
+    </div>
+  )
+}
+
 export default function App() {
   return (
-    <Routes>
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
         <Route
-          path="/login"
-          element={placeholder(
-            'Student Login',
-            'Secure email login will be connected to Supabase Auth during Days 6–10.',
-            'Days 6–10 · Authentication',
-          )}
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
         />
         <Route
-          path="/signup"
-          element={placeholder(
-            'Create Your Account',
-            'Student signup and profiles will be connected to Supabase during Days 6–10.',
-            'Days 6–10 · Authentication',
-          )}
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          }
         />
         <Route
           path="/aptitude"
@@ -53,11 +73,11 @@ export default function App() {
           )}
         />
         <Route
-          path="/dashboard"
+          path="/mock-interviews"
           element={placeholder(
-            'Student Dashboard',
-            'Your real scores and preparation stats will appear here once accounts and results are live.',
-            'Days 18–23 · Dashboard',
+            'Mock Interviews',
+            'Technical and HR interview practice will be added in a later release.',
+            'Phase 2 · Interview prep',
           )}
         />
         <Route
@@ -66,14 +86,6 @@ export default function App() {
             'Progress Analytics',
             'Topic-wise performance charts will arrive with stored test results.',
             'Days 18–23 · Dashboard',
-          )}
-        />
-        <Route
-          path="/profile"
-          element={placeholder(
-            'Student Profile',
-            'Profile settings will be available after Supabase authentication is connected.',
-            'Days 6–10 · Authentication',
           )}
         />
         <Route
@@ -108,7 +120,8 @@ export default function App() {
             '404',
           )}
         />
-      </Route>
-    </Routes>
+        </Route>
+      </Routes>
+    </Suspense>
   )
 }

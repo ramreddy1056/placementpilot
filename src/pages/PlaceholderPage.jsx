@@ -25,7 +25,7 @@ export default function PlaceholderPage({ title, description, phase }) {
         </div>
 
         <p className="mt-8 text-xs text-slate-500">
-          This is a placeholder route. No login, account, or payment is active yet.
+          This is a placeholder route — this feature is not built yet, and no payment is collected.
         </p>
       </div>
     </section>
