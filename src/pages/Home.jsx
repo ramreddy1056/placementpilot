@@ -15,7 +15,7 @@ import DashboardPreview from '../components/DashboardPreview.jsx'
 const features = [
   {
     title: 'Aptitude Practice',
-    description: 'Sharpen quantitative, reasoning, and verbal skills with topic-wise practice and explanations.',
+    description: 'Sharpen quantitative aptitude with topic-wise practice, instant scoring, and step-by-step explanations.',
     icon: Calculator,
     accent: 'from-electric-500/20 to-electric-600/5 text-electric-400',
   },
@@ -129,7 +129,7 @@ export default function Home() {
           <div className="animate-fade-up mx-auto mt-14 grid max-w-2xl grid-cols-3 gap-4 border-t border-white/10 pt-8" style={{ animationDelay: '320ms' }}>
             {[
               { value: '6', label: 'Practice modules' },
-              { value: '50+', label: 'Aptitude questions' },
+              { value: '50', label: 'Aptitude questions' },
               { value: '₹0', label: 'To get started' },
             ].map((stat) => (
               <div key={stat.label}>

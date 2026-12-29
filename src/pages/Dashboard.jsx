@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -6,22 +6,29 @@ import {
   BookOpen,
   Calculator,
   Code2,
+  Flame,
+  ListChecks,
   Loader2,
   LogOut,
   Mic,
+  Target,
   Timer,
+  TrendingUp,
   UserRound,
 } from 'lucide-react'
 import Button from '../components/Button.jsx'
 import { useAuth } from '../context/authContext.js'
+import { fetchAttempts, summarizeAttempts } from '../lib/aptitude.js'
 
 const modules = [
   {
     title: 'Aptitude Practice',
-    description: 'Quantitative, reasoning, and verbal practice.',
+    description: '50 questions across 10 quantitative topics with instant explanations.',
     to: '/aptitude',
     icon: Calculator,
-    status: 'Coming in Days 11–17',
+    status: 'Live now',
+    cta: 'Practice now',
+    featured: true,
   },
   {
     title: 'DSA Preparation',
@@ -46,20 +53,61 @@ const modules = [
   },
 ]
 
-const stats = [
-  { label: 'Questions solved', value: '0' },
-  { label: 'Mock tests taken', value: '0' },
-  { label: 'Average score', value: '—' },
-  { label: 'Preparation streak', value: '0 days' },
-]
-
 export default function Dashboard() {
   const { user, profile, signOut } = useAuth()
   const navigate = useNavigate()
   const [signingOut, setSigningOut] = useState(false)
+  const [attempts, setAttempts] = useState(null)
+  const [attemptsError, setAttemptsError] = useState(false)
+
+  useEffect(() => {
+    let active = true
+
+    fetchAttempts(100)
+      .then((rows) => {
+        if (!active) return
+        setAttempts(rows)
+      })
+      .catch((err) => {
+        if (!active) return
+        console.error('Failed to load attempts:', err)
+        setAttempts([])
+        setAttemptsError(true)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const summary = useMemo(() => summarizeAttempts(attempts ?? []), [attempts])
 
   const fullName = profile?.full_name || user?.user_metadata?.full_name || 'Student'
   const firstName = fullName.split(' ')[0]
+  const statsLoading = attempts === null
+
+  const stats = [
+    {
+      label: 'Questions attempted',
+      value: statsLoading ? '…' : summary.questionsSolved,
+      icon: ListChecks,
+    },
+    {
+      label: 'Practice sessions',
+      value: statsLoading ? '…' : summary.sessions,
+      icon: Target,
+    },
+    {
+      label: 'Average score',
+      value: statsLoading ? '…' : summary.averageScore === null ? '—' : `${summary.averageScore}%`,
+      icon: TrendingUp,
+    },
+    {
+      label: 'Preparation streak',
+      value: statsLoading ? '…' : `${summary.streak} ${summary.streak === 1 ? 'day' : 'days'}`,
+      icon: Flame,
+    },
+  ]
 
   const handleSignOut = async () => {
     setSigningOut(true)
@@ -107,20 +155,26 @@ export default function Dashboard() {
         </div>
 
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
-            >
-              <p className="text-xs font-medium text-slate-400">{stat.label}</p>
-              <p className="mt-2 text-2xl font-bold text-white">{stat.value}</p>
-            </div>
-          ))}
+          {stats.map((stat) => {
+            const Icon = stat.icon
+            return (
+              <div key={stat.label} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs font-medium text-slate-400">{stat.label}</p>
+                  <Icon className="h-4 w-4 text-electric-400" aria-hidden="true" />
+                </div>
+                <p className="mt-2 text-2xl font-bold text-white">{stat.value}</p>
+              </div>
+            )
+          })}
         </div>
 
         <p className="mt-3 text-xs text-slate-500">
-          These are your real stats — they will fill up as you practice once the aptitude and mock
-          test modules go live.
+          {attemptsError
+            ? 'We could not refresh your stats right now. Your saved attempts are safe.'
+            : summary.sessions > 0
+              ? 'These stats update automatically every time you submit an aptitude practice set.'
+              : 'No practice sets yet — start your first aptitude set below and your stats will appear here.'}
         </p>
 
         <div className="mt-10 grid gap-6 lg:grid-cols-3">
@@ -136,20 +190,30 @@ export default function Dashboard() {
                   <Link
                     key={module.title}
                     to={module.to}
-                    className="group rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-electric-500/40 hover:bg-white/[0.05]"
+                    className={`group rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-electric-500/40 hover:bg-white/[0.05] ${
+                      module.featured
+                        ? 'border-electric-500/40 bg-electric-500/[0.06]'
+                        : 'border-white/10 bg-white/[0.03]'
+                    }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-electric-500/15 text-electric-400">
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-slate-400">
+                      <span
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                          module.featured
+                            ? 'border-electric-400/30 bg-electric-500/10 text-electric-300'
+                            : 'border-white/10 bg-white/5 text-slate-400'
+                        }`}
+                      >
                         {module.status}
                       </span>
                     </div>
                     <h3 className="mt-4 font-semibold text-white">{module.title}</h3>
                     <p className="mt-1 text-sm text-slate-400">{module.description}</p>
                     <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-electric-400">
-                      Open
+                      {module.cta ?? 'Open'}
                       <ArrowRight
                         className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                         aria-hidden="true"
@@ -167,10 +231,34 @@ export default function Dashboard() {
                 <BarChart3 className="h-4 w-4 text-electric-400" aria-hidden="true" />
                 Progress analytics
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                Topic-wise performance and weekly activity will appear here after you complete your
-                first practice sets.
-              </p>
+              {summary.sessions > 0 ? (
+                <>
+                  <dl className="mt-3 space-y-2.5 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-slate-400">Average score</dt>
+                      <dd className="font-semibold text-white">{summary.averageScore}%</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-slate-400">Best score</dt>
+                      <dd className="font-semibold text-white">{summary.bestScore}%</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-slate-400">Correct answers</dt>
+                      <dd className="font-semibold text-white">
+                        {summary.totalCorrect} / {summary.questionsSolved}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                    Open the progress page for topic-wise accuracy and full attempt history.
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                  Topic-wise performance and weekly activity will appear here after you complete your
+                  first practice set.
+                </p>
+              )}
               <Button to="/progress" variant="secondary" size="sm" className="mt-4 w-full">
                 View progress page
               </Button>
@@ -179,8 +267,8 @@ export default function Dashboard() {
             <div className="rounded-2xl border border-electric-500/30 bg-gradient-to-br from-electric-600/15 to-navy-900 p-5">
               <p className="text-sm font-semibold text-white">Account ready ✅</p>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
-                Your student profile is created and secured with Row Level Security. Only you can
-                read or update your profile row.
+                Your profile and practice attempts are secured with Row Level Security. Only you can
+                read or update your data.
               </p>
             </div>
           </div>
